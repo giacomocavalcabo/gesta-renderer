@@ -1,0 +1,89 @@
+gesta_version: "1.0"
+format_type: map
+id: doc-test-markers-2026-05-13
+
+class: gesta-core/continental-narrative@1.0
+
+metadata:
+  title: "Test marker rendering — Mar Nero"
+  authors: ["Test Suite"]
+  publication_date: "2026-05-13"
+  language: it
+  temporal_reference:
+    type: instant
+    value: "2026-05-13"
+
+disambiguation_state:
+  crimea: dual_name
+
+map_region:
+  basemap:
+    extent:
+      bbox: [20, 38, 50, 52]
+    projection:
+      type: lambert-conformal-conic
+      centered_on: [35, 45]
+    substrate:
+      base: natural-earth-110m
+
+  layers:
+    - id: marker-sevastopol
+      type: marker
+      subtype: military-base
+      label: "Sevastopol"
+      position:
+        coordinates: [33.52, 44.61]
+      style:
+        icon: anchor
+        size: large
+        color: "#8B2E3F"
+
+    - id: marker-novorossiysk
+      type: marker
+      subtype: military-base
+      label: "Novorossiysk"
+      position:
+        coordinates: [37.77, 44.72]
+      style:
+        icon: anchor
+        size: medium
+
+    - id: marker-aegis-deveselu
+      type: marker
+      subtype: military-base
+      label: "Aegis Ashore — Deveselu"
+      position:
+        coordinates: [24.41, 44.06]
+      style:
+        icon: shield
+        size: medium
+        color: "#2D5A8B"
+
+    - id: marker-istanbul
+      type: marker
+      subtype: city-capital
+      label: "Istanbul"
+      position:
+        coordinates: [28.95, 41.01]
+      label_placement: right
+
+    - id: marker-odessa
+      type: marker
+      subtype: city-regional
+      label: "Odessa"
+      position:
+        coordinates: [30.74, 46.48]
+
+    - id: marker-event-test
+      type: marker
+      subtype: event-strike
+      label: "Evento test"
+      position:
+        coordinates: [36.0, 47.0]
+
+    - id: cartouche-title
+      type: cartouche
+      subtype: title
+      position: top-banner
+      contents:
+        title: "Test marker rendering"

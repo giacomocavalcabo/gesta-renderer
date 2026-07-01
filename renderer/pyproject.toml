@@ -1,0 +1,86 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gesta-renderer"
+version = "0.2.4"
+description = "Renderer deterministico per il formato Gesta Maps. V0.2: matplotlib + cartopy, bundle font OFL, zone/marker/line rendering."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "AGPL-3.0-or-later" }
+authors = [
+    { name = "Giacomo Cavalcabò (Jack)", email = "giacomo.cavalcabo14@gmail.com" }
+]
+
+dependencies = [
+    "pyyaml>=6.0",
+    # Round-trip YAML (geocode snapshot / author edits): preserve comments + order.
+    "ruamel.yaml>=0.18",
+    "jsonschema>=4.20",
+    "pydantic>=2.5",
+    "typer>=0.12",
+    "rich>=13.0",
+    # Rendering stack (Phase 3.2 — vedi ADR 0002)
+    "matplotlib>=3.8",
+    "cartopy>=0.22",
+    "geopandas>=0.14",
+    "shapely>=2.0",
+    "pyproj>=3.6",
+    # Label placement collision avoidance — onora cartographic-judgment §4
+    # (zero overlap come regola hard, non euristica).
+    "adjustText>=1.3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.5",
+]
+# Topology-preserving simplification (§A.5 / Blocker 4). Optional: renderer
+# falls back to Shapely simplify() when absent, which is not topology-preserving.
+simplify = [
+    "topojson>=1.9",
+    "simplification>=0.9",
+]
+# Headless HTTP API surface (ADR 0014, step 1). Optional: the engine library
+# and CLI work without it.
+api = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    # Multi-worker production server: renders are CPU-bound, so concurrency comes
+    # from worker PROCESSES (the OO renderer is process-safe). gunicorn supervises
+    # N uvicorn workers. See deploy/Dockerfile and docs/decisions/0017-deployment-topology.md.
+    "gunicorn>=22.0",
+]
+# MCP server surface (ADR 0014, step 2): pilot the engine from any MCP client.
+mcp = [
+    "mcp>=1.2",
+]
+
+[project.scripts]
+gesta = "gesta_renderer.cli:app"
+gesta-serve = "gesta_renderer.http_api:main"
+gesta-mcp = "gesta_renderer.mcp_server:main"
+
+[project.urls]
+Homepage = "https://gesta-maps.com"
+
+[tool.hatch.build.targets.wheel]
+packages = ["gesta_renderer"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"gesta_renderer/fonts" = "gesta_renderer/fonts"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+addopts = "-v --tb=short"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "RUF"]
+ignore = ["E501"]  # gestito da formatter

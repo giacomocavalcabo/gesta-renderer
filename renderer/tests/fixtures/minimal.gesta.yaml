@@ -1,0 +1,50 @@
+gesta_version: "1.0"
+format_type: map
+id: doc-test-minimal-2026-05-13
+
+class: gesta-core/continental-narrative@1.0
+
+metadata:
+  title: "Mappa minima di test"
+  authors: ["Test Suite"]
+  publication_date: "2026-05-13"
+  language: it
+  temporal_reference:
+    type: instant
+    value: "2026-05-13"
+
+disambiguation_state:
+  crimea: dual_name
+  taiwan: name_only_neutral
+
+map_region:
+  basemap:
+    extent:
+      bbox: [-10, 35, 50, 70]
+    projection:
+      type: lambert-conformal-conic
+      centered_on: [20, 50]
+    substrate:
+      base: natural-earth-50m
+
+  layers:
+    - id: zone-italy
+      type: zone
+      subtype: political-de-jure
+      label: "Italia"
+      members:
+        - entity_ref: "entity:ITA"
+
+    - id: label-italy
+      type: label
+      subtype: toponym-country
+      text: "ITALIA"
+      anchor:
+        entity_ref: "entity:ITA"
+
+    - id: cartouche-title
+      type: cartouche
+      subtype: title
+      position: top-banner
+      contents:
+        title: "Mappa minima di test"

@@ -1,0 +1,29 @@
+gesta_version: "1.0"
+format_type: map
+id: data-layer-fixture
+class: gesta-core/continental-narrative@1.0
+metadata:
+  title: "Data-layer fixture"
+  authors: ["Test Suite"]
+  publication_date: "2026-06-09"
+  language: en
+  temporal_reference: {type: instant, value: "2026-06-09"}
+map_region:
+  basemap:
+    extent: {bbox: [-12, 35, 30, 60]}
+    projection: {type: robinson}
+    substrate: {base: natural-earth-110m}
+  layers:
+    - id: states
+      type: data-layer
+      mark: marker
+      subtype: city-other
+      id_key: iso
+      data:
+        values:
+          - {iso: ITA, name: "Italy",  ref: "entity:ITA"}
+          - {iso: FRA, name: "France", ref: "entity:FRA"}
+          - {iso: ESP, name: "Spain",  ref: "entity:ESP"}
+      encoding:
+        position: {field: ref}
+        label: {field: name}

@@ -1,0 +1,30 @@
+{
+  "type": "FeatureCollection",
+  "@context": "https://raw.githubusercontent.com/LinkedPasts/linked-places-format/master/linkedplaces-context-v1.2.jsonld",
+  "features": [
+    {
+      "@id": "12345",
+      "type": "Feature",
+      "properties": { "title": "Slavkov u Brna" },
+      "names": [
+        { "toponym": "Austerlitz", "lang": "de" },
+        { "toponym": "Slavkov" }
+      ],
+      "geometry": { "type": "Point", "coordinates": [16.87673, 49.15327] }
+    },
+    {
+      "@id": "67890",
+      "type": "Feature",
+      "properties": { "title": "Prace" },
+      "names": [ { "toponym": "Pratzen", "lang": "de" } ],
+      "geometry": { "type": "Point", "coordinates": [16.7615, 49.1304] }
+    },
+    {
+      "@id": "55555",
+      "type": "Feature",
+      "properties": { "title": "Moravia" },
+      "names": [ { "toponym": "Mähren", "lang": "de" } ],
+      "geometry": { "type": "Polygon", "coordinates": [[[16,49],[17,49],[17,50],[16,50],[16,49]]] }
+    }
+  ]
+}

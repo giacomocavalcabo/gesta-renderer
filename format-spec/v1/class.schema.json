@@ -1,0 +1,428 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gesta-maps.com/format-spec/v1/class.schema.json",
+  "title": "Gesta Class V1",
+  "description": "JSON Schema autoritativo per file classe Gesta (.gesta-class.yaml). Derivato da docs/gesta-class-spec-v1.md.",
+  "version": "1.1.0",
+  "type": "object",
+  "required": [
+    "gesta_version",
+    "format_type",
+    "id",
+    "namespace",
+    "version",
+    "display_name",
+    "authors",
+    "license",
+    "disambiguation_profile"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "gesta_version": {
+      "type": "string",
+      "pattern": "^1\\.0(\\.[0-9]+)?$"
+    },
+    "format_type": {
+      "const": "class"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*[a-z0-9]$",
+      "maxLength": 50
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "maxLength": 50
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Strict semver: major.minor.patch."
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "description": {
+      "type": "string"
+    },
+    "authors": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "inspired_by": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "tradition": { "type": "string" },
+          "author": { "type": "string" },
+          "publication": { "type": "string" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "license": {
+      "type": "string",
+      "description": "License della classe (es. CC-BY-4.0, MIT). Distinta dalla licenza delle mappe che la usano."
+    },
+    "palette": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/Palette" }
+      ]
+    },
+    "typography": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/Typography" }
+      ]
+    },
+    "render_hints": {
+      "$ref": "#/$defs/RenderHints"
+    },
+    "disambiguation_profile": {
+      "$ref": "#/$defs/DisambiguationProfile"
+    },
+    "lexicon_defaults": {
+      "$ref": "#/$defs/LexiconDefaults"
+    },
+    "enunciation_defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Default per gli assi di enunciation (map.schema v1.2.0). Un documento può sovrascriverli in overrides.enunciation.",
+      "properties": {
+        "fact_thesis_ratio": { "type": "string", "enum": ["didactic", "argumentative", "thesis-driven"] },
+        "rhetorical_economy": { "type": "string", "enum": ["neutral", "concentrated", "accumulative"] },
+        "lexicon_stance": { "type": "string", "enum": ["convention", "position", "thesis"] }
+      }
+    },
+    "layout_rules": {
+      "$ref": "#/$defs/LayoutRules"
+    },
+    "overridable_fields": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Dotted paths dei campi sovrascrivibili dai file mappa via overrides."
+    }
+  },
+  "$defs": {
+    "Color": {
+      "type": "string",
+      "oneOf": [
+        { "pattern": "^#[0-9a-fA-F]{6}$" },
+        { "pattern": "^[a-z][a-z0-9_-]*$" }
+      ]
+    },
+    "Palette": {
+      "type": "object",
+      "required": ["background", "foreground", "primary"],
+      "additionalProperties": false,
+      "properties": {
+        "background": { "$ref": "#/$defs/Color" },
+        "foreground": { "$ref": "#/$defs/Color" },
+        "foreground_secondary": { "$ref": "#/$defs/Color" },
+        "primary": { "$ref": "#/$defs/Color" },
+        "secondary": { "$ref": "#/$defs/Color" },
+        "tertiary": { "$ref": "#/$defs/Color" },
+        "warning": { "$ref": "#/$defs/Color" },
+        "neutral": { "$ref": "#/$defs/Color" },
+        "state_default": { "$ref": "#/$defs/Color" },
+        "water_default": { "$ref": "#/$defs/Color" },
+        "border_default": { "$ref": "#/$defs/Color" },
+        "custom": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/Color" }
+        }
+      }
+    },
+    "Typography": {
+      "type": "object",
+      "required": ["family"],
+      "additionalProperties": false,
+      "properties": {
+        "family": {
+          "type": "object",
+          "required": ["primary"],
+          "additionalProperties": false,
+          "properties": {
+            "primary": { "type": "string" },
+            "secondary": { "type": "string" },
+            "monospace": { "type": "string" }
+          }
+        },
+        "sizes": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": { "type": "number", "minimum": 1 },
+            "subtitle": { "type": "number", "minimum": 1 },
+            "primary": { "type": "number", "minimum": 1 },
+            "secondary": { "type": "number", "minimum": 1 },
+            "tertiary": { "type": "number", "minimum": 1 }
+          }
+        },
+        "weights": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "regular": { "type": "integer" },
+            "medium": { "type": "integer" },
+            "bold": { "type": "integer" }
+          }
+        },
+        "case_country": {
+          "type": "string",
+          "enum": ["uppercase", "lowercase", "regular", "smallcaps", "italic"]
+        },
+        "case_region": {
+          "type": "string",
+          "enum": ["uppercase", "lowercase", "regular", "smallcaps", "italic"]
+        },
+        "case_water": {
+          "type": "string",
+          "enum": ["uppercase", "lowercase", "regular", "smallcaps", "italic"]
+        },
+        "letter_spacing": {
+          "type": "object",
+          "additionalProperties": { "type": "number" }
+        },
+        "features": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "hand_drawn_filter": { "type": "boolean" },
+            "filter_intensity": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      }
+    },
+    "ZoneRenderHint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fill": { "$ref": "#/$defs/Color" },
+        "fill_opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "fill_pattern": { "type": "string" },
+        "outline": { "$ref": "#/$defs/Color" },
+        "outline_color": { "$ref": "#/$defs/Color" },
+        "outline_width": { "type": "number", "minimum": 0 },
+        "outline_pattern": {
+          "type": "string",
+          "enum": ["solid", "dashed", "dotted", "dash-dot", "none"]
+        },
+        "outline_dash": {
+          "type": "array",
+          "items": { "type": "number" }
+        }
+      }
+    },
+    "LineRenderHint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stroke": { "$ref": "#/$defs/Color" },
+        "stroke_width": { "type": "number", "minimum": 0 },
+        "stroke_pattern": {
+          "type": "string",
+          "enum": ["solid", "dashed", "dotted", "dash-dot"]
+        },
+        "stroke_dash": {
+          "type": "array",
+          "items": { "type": "number" }
+        },
+        "arrowhead_size": { "type": "number", "minimum": 0 },
+        "curve": { "type": "boolean" },
+        "curve_bulge": { "type": "number", "minimum": 0, "maximum": 0.5 }
+      }
+    },
+    "MarkerRenderHint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "icon": { "type": "string" },
+        "size": {
+          "type": "string",
+          "enum": ["small", "medium", "large"]
+        },
+        "color": { "$ref": "#/$defs/Color" },
+        "label_offset": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "label_size": { "type": "string" },
+        "annotation_style": { "type": "string" }
+      }
+    },
+    "LabelRenderHint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "typography": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "size": { "type": "string" },
+            "weight": { "type": "string" },
+            "style": { "type": "string" },
+            "case": { "type": "string" },
+            "letter_spacing": { "type": "number" },
+            "color": { "$ref": "#/$defs/Color" }
+          }
+        }
+      }
+    },
+    "AnnotationRenderHint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "typography": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "max_width_chars": { "type": "integer", "minimum": 1 },
+        "max_width_percent": { "type": "number", "minimum": 1, "maximum": 100 },
+        "background": { "$ref": "#/$defs/Color" },
+        "border_color": { "$ref": "#/$defs/Color" },
+        "border_width": { "type": "number", "minimum": 0 },
+        "padding": { "type": "number", "minimum": 0 }
+      }
+    },
+    "InsetRenderHint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "border": { "$ref": "#/$defs/Color" },
+        "border_width": { "type": "number", "minimum": 0 },
+        "title_size": { "type": "string" },
+        "shadow": { "type": "boolean" }
+      }
+    },
+    "CartoucheRenderHint": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "background": { "$ref": "#/$defs/Color" },
+        "border": { "$ref": "#/$defs/Color" },
+        "border_width": { "type": "number", "minimum": 0 },
+        "padding": {
+          "oneOf": [
+            { "type": "number" },
+            { "type": "array", "items": { "type": "number" } }
+          ]
+        },
+        "title_typography": { "type": "object", "additionalProperties": true },
+        "subtitle_typography": { "type": "object", "additionalProperties": true },
+        "typography": { "type": "object", "additionalProperties": true },
+        "position_default": { "type": "string" },
+        "auto_generate": { "type": "boolean" }
+      }
+    },
+    "RenderHints": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "zone": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/ZoneRenderHint" }
+        },
+        "line": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/LineRenderHint" }
+        },
+        "marker": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/MarkerRenderHint" }
+        },
+        "label": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/LabelRenderHint" }
+        },
+        "annotation": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/AnnotationRenderHint" }
+        },
+        "inset": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/InsetRenderHint" }
+        },
+        "cartouche": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/CartoucheRenderHint" }
+        }
+      }
+    },
+    "DisambiguationProfile": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "description": "Mapping da entity_id (territorio o toponimo conteso) a mode_id. Classe 'bare' DEVE avere mapping vuoto {}."
+    },
+    "LexiconDefaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "language_register": {
+          "type": "string",
+          "enum": ["un-formal", "editorial", "colloquial", "scholarly"]
+        },
+        "terminology": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "scale_preference": {
+          "type": "string",
+          "enum": ["micro", "medium", "macro"]
+        }
+      }
+    },
+    "LayoutRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "density": {
+          "type": "string",
+          "enum": ["sparse", "medium", "dense"]
+        },
+        "preferred_aspect_ratio": {
+          "type": "string",
+          "enum": ["16:9", "1:1", "4:3", "3:2", "9:16", "any"]
+        },
+        "preferred_size": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["width", "height"],
+          "properties": {
+            "width": { "type": "integer", "minimum": 100 },
+            "height": { "type": "integer", "minimum": 100 }
+          }
+        },
+        "margin": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "top": { "type": "number", "minimum": 0 },
+            "bottom": { "type": "number", "minimum": 0 },
+            "left": { "type": "number", "minimum": 0 },
+            "right": { "type": "number", "minimum": 0 }
+          }
+        },
+        "cartouche_layout": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "title_position": { "type": "string" },
+            "legend_position": { "type": "string" },
+            "legend_size_percent": { "type": "number", "minimum": 1, "maximum": 100 },
+            "source_credit_position": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

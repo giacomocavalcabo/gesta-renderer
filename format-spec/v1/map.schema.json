@@ -1,0 +1,1820 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gesta-maps.com/format-spec/v1/map.schema.json",
+  "title": "Gesta Map Document V1",
+  "description": "JSON Schema autoritativo per file mappa Gesta (.gesta.yaml). Derivato da docs/gesta-format-spec-v1.md. Le regole di disambiguation completeness, entity resolution e class compatibility sono enforced dal renderer; questo schema valida solo la struttura sintattica.",
+  "version": "1.10.0",
+  "type": "object",
+  "required": [
+    "gesta_version",
+    "format_type",
+    "id",
+    "class",
+    "metadata",
+    "map_region"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "gesta_version": {
+      "type": "string",
+      "pattern": "^1\\.0(\\.[0-9]+)?$",
+      "description": "Versione del Gesta Format. V1: '1.0' o '1.0.x'."
+    },
+    "format_type": {
+      "const": "map",
+      "description": "Discrimina file mappa da file class/schema."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*[a-z0-9]$",
+      "minLength": 3,
+      "maxLength": 100,
+      "description": "Identifier univoco del documento. Pattern raccomandato: doc-<slug>-<YYYY-MM-DD> o UUID."
+    },
+    "class": {
+      "$ref": "#/$defs/QualifiedId",
+      "description": "Identifier qualificato della classe applicata (es. gesta-core/continental-narrative@1.0)."
+    },
+    "theme": {
+      "$ref": "#/$defs/QualifiedId",
+      "description": "Opzionale. Identifier qualificato del tema applicato (es. gesta-core/sestante@1.0). Sovrascrive il tema di default della classe (stile separato dal contenuto). Vedi docs/themes.md."
+    },
+    "schema": {
+      "$ref": "#/$defs/QualifiedId",
+      "description": "Opzionale. Identifier qualificato del map-type schema seguito dalla mappa."
+    },
+    "overrides": {
+      "$ref": "#/$defs/Overrides"
+    },
+    "metadata": {
+      "$ref": "#/$defs/Metadata"
+    },
+    "disambiguation_state": {
+      "$ref": "#/$defs/DisambiguationState",
+      "description": "MUST quando la mappa referenzia entità contese. Mapping entity_id → mode_id."
+    },
+    "map_region": {
+      "$ref": "#/$defs/MapRegion"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance",
+      "description": "Opzionale ma SHOULD per mappe accademiche. Non interpretata dal renderer."
+    },
+    "silences": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Onestà epistemica (round 3 R3): cosa la mappa deliberatamente NON mostra, e perché. Opzionale — chi non la usa non la dichiara. Rende il framing della mappa esplicito e verificabile.",
+      "properties": {
+        "omitted": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Entità/temi/confini deliberatamente esclusi (es. 'Green Line', 'basi russe a Kaliningrad')."
+        },
+        "motive": {
+          "type": "string",
+          "enum": ["silence-political", "secrecy-strategic", "space-constraint", "epistemological", "falsification-known", "irrelevance-thematic"],
+          "description": "Perché l'omissione (tassonomia silences §1.3)."
+        }
+      }
+    },
+    "override_bertin": {
+      "type": "boolean",
+      "description": "Quando true, le violazioni Bertin (§2.3) diventano warning invece di errori bloccanti. MUST accompagnare override_bertin_motivation."
+    },
+    "override_bertin_motivation": {
+      "type": "string",
+      "minLength": 10,
+      "description": "Motivazione esplicita per l'override Bertin. Obbligatoria con override_bertin:true. Documenta la scelta retorica/editoriale che giustifica la violazione."
+    }
+  },
+  "$defs": {
+    "QualifiedId": {
+      "type": "string",
+      "oneOf": [
+        {
+          "pattern": "^[a-z][a-z0-9-]*\\/[a-z][a-z0-9-]*@[0-9]+\\.[0-9]+(\\.[0-9]+)?$",
+          "description": "Qualified id registry: <namespace>/<name>@<version>"
+        },
+        {
+          "pattern": "^\\./.+\\.(gesta-class|gesta-schema|gesta)\\.yaml$",
+          "description": "Path locale a file YAML"
+        }
+      ]
+    },
+    "ISOLanguage": {
+      "type": "string",
+      "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+      "description": "ISO 639-1 con regione opzionale (es. 'it', 'en-US')."
+    },
+    "ISODate": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^-?[0-9]{1,4}-[0-9]{2}-[0-9]{2}$",
+      "description": "ISO 8601 date. Pattern accetta anche date BC (es. '-0216-08-02' per Canne)."
+    },
+    "Color": {
+      "type": "string",
+      "oneOf": [
+        {
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Hex color"
+        },
+        {
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "description": "Named color (deve esistere nella palette della classe)"
+        }
+      ]
+    },
+    "EntityRef": {
+      "type": "string",
+      "comment": "anyOf, non oneOf: alcune forme si sovrappongono (es. entity:whg:name:X matcha sia whg:name che whg:id) — un ref è valido se matcha QUALCHE forma, non esattamente una.",
+      "anyOf": [
+        {
+          "pattern": "^entity:[A-Z]{2,3}$",
+          "description": "ISO 3166-1 alpha-2 or alpha-3 country code (uppercase). Resolved via Natural Earth substrate."
+        },
+        {
+          "pattern": "^entity:[A-Z]{2}-[A-Z0-9]+$",
+          "description": "Composite override code for entities not directly in Natural Earth (e.g., entity:TR-N for Northern Cyprus). Resolved via curated override table; may still fail dry-run resolvability check at validate time."
+        },
+        {
+          "pattern": "^entity:osm:[a-z][a-z0-9_-]*[a-z0-9]$",
+          "description": "OSM entity by name-based slug (Gesta canonical, NOT OSM upstream name). Resolved via registry/substrates/osm/slug-curated.yaml. Slug pattern: kebab-case ASCII lower. Linea 2 / ADR 0009: questa è la forma PRIMARIA per riferimenti OSM (leggibilità nei briefing AI). Dry-run resolver in `gesta validate` fallisce se slug non in curated table."
+        },
+        {
+          "pattern": "^entity:osm:(way|relation|node)/[0-9]+$",
+          "description": "OSM entity by id (id-based override). Schema-valid in V0.3; runtime resolution rimandata a V0.4. Caso d'uso: disambiguazione (multiple slug ambigui), citazione accademica per riproducibilità bit-per-bit. Vedi ADR 0009 §Tradeoff."
+        },
+        {
+          "pattern": "^entity:disputed-territories:[a-z][a-z0-9_-]*[a-z0-9]$",
+          "description": "Territorio conteso areale (Crimea, eastern-ukraine-occupied, ecc.). Resolved via registry/substrates/disputed-territories/v1.json (substrate esistente, Linea 2 lo espone come entity_ref di prima classe via ADR 0009 §Sub-source 2). Pattern slug: kebab-case ASCII lower."
+        },
+        {
+          "pattern": "^entity:geonames:[0-9]+$",
+          "description": "Luogo GeoNames per id (esatto, deterministico). Risolto via GeoNamesLocalProvider (registry/substrates/geonames/geonames.sqlite) nella cascata di geocoding. Vedi docs/data-driven-leap-study.md §Area 1."
+        },
+        {
+          "pattern": "^entity:geonames:name:.+$",
+          "description": "Luogo GeoNames per nome (moderno O storico/alternato, es. entity:geonames:name:Austerlitz → Slavkov u Brna). Disambigua per popolazione; la disambiguazione fine per contesto resta al layer AI. Risolto via GeoNamesLocalProvider."
+        },
+        {
+          "pattern": "^entity:whg:[A-Za-z0-9_.:/-]+$",
+          "description": "Luogo World Historical Gazetteer per id. Risolto via WHGLocalProvider (registry/substrates/whg/whg.sqlite) da un dataset LPF — provider opzionale per dataset storici curati."
+        },
+        {
+          "pattern": "^entity:whg:name:.+$",
+          "description": "Luogo WHG per nome (incl. forme storiche). Risolto via WHGLocalProvider — provider opzionale per dataset storici curati."
+        },
+        {
+          "pattern": "^entity:historical:([a-z0-9-]+/)?[a-z][a-z0-9_-]*[a-z0-9]$",
+          "description": "Entità politica storica da una libreria pluggable (V3). Forma namespaced `entity:historical:<libreria>/<id>` (es. entity:historical:awmc/roman-empire-ce-117-extent) o id flat (cercato fra le librerie, retrocompat). Risolto via HistoricalRegistry su registry/substrates/historical/<libreria>/. Ogni libreria porta licenza+attribuzione+commercial_ok nel suo manifest.yaml. Librerie bundled: awmc (mondo antico, ODbL, commerciale OK), cshapes (1914, CC BY-NC-SA, NON commerciale). Per altri periodi: installa una libreria o usa geometry_source. Vedi docs/historical-geometry-architecture.md."
+        },
+        {
+          "pattern": "^entity:geo:name:.+$",
+          "description": "Toponimo da geocodare ONLINE (Nominatim/Pelias). NON risolto dal renderer (offline-puro): è un placeholder da materializzare via `gesta geocode`, che lo sostituisce con `coordinates` esplicite + `source` per-nodo (snapshot — preserva il core bet 'stesso DSL → stessa mappa'). Un documento con `entity:geo:name:` non-snapshottato fallisce la risoluzione a render-time per design. Esempio: entity:geo:name:Timbuktu."
+        }
+      ],
+      "description": "Entity reference. Sub-source supportati (V0.3 Linea 2): entity:<ISO_CODE> (Natural Earth), entity:osm:<slug> (OSM curated), entity:osm:<type>/<id> (OSM id-based fallback, schema-only in V0.3), entity:disputed-territories:<id> (substrate disputed-territories). Sintassi accettata ≠ risolvibilità runtime: la pipeline `gesta validate` esegue un dry-run del resolver e fallisce con errore esplicito se un ref non si risolve."
+    },
+    "LatLon": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "[longitude, latitude] WGS84 (GeoJSON convention: lon prima)."
+    },
+    "Bbox": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "[west, south, east, north] WGS84 (GeoJSON convention)."
+    },
+
+    "Overrides": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Override puntuali sui valori della classe. I campi disponibili dipendono dalla classe. Override su campi non riconosciuti producono warning.",
+      "properties": {
+        "theme": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "density": { "$ref": "#/$defs/DensityEnum" },
+            "accent_color": { "$ref": "#/$defs/Color" },
+            "background_color": { "$ref": "#/$defs/Color" },
+            "hand_drawn_filter": { "type": "boolean" },
+            "filter_intensity": { "type": "number", "minimum": 0, "maximum": 1 },
+            "font_scale": { "type": "string", "enum": ["small", "medium", "large", "extra-large"] }
+          }
+        },
+        "enunciation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "viewpoint": { "type": "string" },
+            "voice": { "$ref": "#/$defs/VoiceEnum" },
+            "authorial_signature_visible": { "type": "boolean" },
+            "fact_thesis_ratio": { "$ref": "#/$defs/FactThesisRatioEnum" },
+            "rhetorical_economy": { "$ref": "#/$defs/RhetoricalEconomyEnum" },
+            "lexicon_stance": { "$ref": "#/$defs/LexiconStanceEnum" }
+          }
+        },
+        "lexicon_choice": { "$ref": "#/$defs/LexiconChoiceEnum" },
+        "disambiguation_profile": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "Override per-territorio. disambiguation_state nel documento ha priorità su questo override."
+        },
+        "layout": { "$ref": "#/$defs/LayoutEnum" },
+        "palette": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/Color" }
+        }
+      }
+    },
+
+    "VoiceEnum": {
+      "type": "string",
+      "enum": ["descriptive", "editorial", "critical", "testimonial", "propagandistic"]
+    },
+    "FactThesisRatioEnum": {
+      "type": "string",
+      "enum": ["didactic", "argumentative", "thesis-driven"],
+      "description": "Asse fatti/tesi (round 3 R1). didactic = quasi solo fatti (atlante); argumentative = fatti + molte tesi (continental-narrative); thesis-driven = fatti al servizio di una tesi (critical-positioned)."
+    },
+    "RhetoricalEconomyEnum": {
+      "type": "string",
+      "enum": ["neutral", "concentrated", "accumulative"],
+      "description": "Asse economia retorica (round 3 R1). neutral = entropia 0 (atlante); concentrated = densità massima multi-tesi (continental-narrative); accumulative = un solo dispositivo che cresce nel tempo (critical-positioned)."
+    },
+    "LexiconStanceEnum": {
+      "type": "string",
+      "enum": ["convention", "position", "thesis"],
+      "description": "Postura sui toponimi contesi, ORTOGONALE a lexicon_choice (la selezione concreta). convention = per tradizione (atlante); position = scelta dichiarata (dual-name); thesis = etichetta che argomenta."
+    },
+    "LexiconChoiceEnum": {
+      "type": "string",
+      "enum": ["institutional-onu", "state-author", "critical-multiple", "historical-period-specific"]
+    },
+    "DensityEnum": {
+      "type": "string",
+      "enum": ["sparse", "medium", "dense", "dazzling"]
+    },
+    "LayoutEnum": {
+      "type": "string",
+      "enum": [
+        "S1-single-frame",
+        "S2-map-plus-annexes",
+        "S3-symmetric-dossier",
+        "S4-numbered-callouts",
+        "S5-frame-less",
+        "S6-wall-map-educational",
+        "S7-historical-cartouche",
+        "S8-manifesto"
+      ]
+    },
+
+    "Metadata": {
+      "type": "object",
+      "required": ["title", "authors", "publication_date", "language", "temporal_reference"],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "series_marker": {
+          "type": "string",
+          "description": "Series identifier opzionale (es. '8', 'Briefing #18')."
+        },
+        "authors": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1
+        },
+        "organization": { "type": "string" },
+        "publication_date": { "$ref": "#/$defs/ISODate" },
+        "language": { "$ref": "#/$defs/ISOLanguage" },
+        "temporal_reference": { "$ref": "#/$defs/TemporalReference" },
+        "sources": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Source" }
+        }
+      }
+    },
+
+    "TemporalReference": {
+      "type": "object",
+      "oneOf": [
+        {
+          "required": ["type", "value"],
+          "properties": {
+            "type": { "const": "instant" },
+            "value": { "$ref": "#/$defs/ISODate" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "required": ["type", "start", "end"],
+          "properties": {
+            "type": { "const": "range" },
+            "start": { "$ref": "#/$defs/ISODate" },
+            "end": { "$ref": "#/$defs/ISODate" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "required": ["type"],
+          "properties": {
+            "type": { "const": "unspecified" },
+            "description": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+
+    "Source": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "url": { "type": ["string", "null"], "format": "uri" },
+        "type": {
+          "type": "string",
+          "enum": ["press", "institutional", "dataset", "academic", "personal-research", "other"]
+        }
+      }
+    },
+
+    "DisambiguationState": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "description": "Mapping da entity_id (territori in disputed-territories.json o toponimi in contested-toponyms.json) a mode_id valido per quell'entità."
+    },
+
+    "MapRegion": {
+      "type": "object",
+      "required": ["basemap", "layers"],
+      "additionalProperties": false,
+      "properties": {
+        "basemap": { "$ref": "#/$defs/Basemap" },
+        "focus": {
+          "type": "string",
+          "description": "EntityRef del soggetto della mappa (es. 'entity:SYR'). Quando definito, TUTTE le zone areali vengono ritagliate a questo confine per default (niente sconfinamento in altri paesi): equivale a `clip: <focus>` su ogni zona priva di un `clip` esplicito. Una zona può sovrascrivere con il proprio `clip`."
+        },
+        "layers": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Layer" }
+        }
+      }
+    },
+
+    "Basemap": {
+      "type": "object",
+      "required": ["extent"],
+      "additionalProperties": false,
+      "properties": {
+        "extent": { "$ref": "#/$defs/Extent" },
+        "projection": { "$ref": "#/$defs/Projection" },
+        "substrate": { "$ref": "#/$defs/Substrate" },
+        "show_political_boundaries": { "type": "boolean" },
+        "show_toponyms_base": { "type": "boolean" },
+        "show_terrain": { "type": "boolean" },
+        "relief": { "type": "string", "enum": ["none", "hypsometric", "bathymetry"], "description": "Rilievo come scelta semantica, non decorazione (la batimetria è necessaria per le rotte artiche; N22). Default-equivalente a show_terrain=false." },
+        "show_water_bodies": { "type": "boolean" }
+      }
+    },
+
+    "Extent": {
+      "type": "object",
+      "oneOf": [
+        {
+          "required": ["bbox"],
+          "additionalProperties": false,
+          "properties": {
+            "bbox": { "$ref": "#/$defs/Bbox" }
+          }
+        },
+        {
+          "required": ["viewport_template"],
+          "additionalProperties": false,
+          "properties": {
+            "viewport_template": {
+              "type": "string",
+              "description": "Template predefinito (es. 'europe', 'mediterranean', 'middle-east'). Definiti in core/viewport-templates.yaml."
+            }
+          }
+        }
+      ]
+    },
+
+    "Projection": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "mercator",
+            "web-mercator",
+            "robinson",
+            "equal-earth",
+            "winkel-tripel",
+            "lambert-conformal-conic",
+            "albers-equal-area",
+            "azimuthal-equidistant",
+            "azimuthal-polar",
+            "orthographic",
+            "local-tangent-plane"
+          ]
+        },
+        "centered_on": { "$ref": "#/$defs/LatLon" },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "standard_parallel_1": { "type": "number" },
+            "standard_parallel_2": { "type": "number" }
+          }
+        }
+      }
+    },
+
+    "Substrate": {
+      "type": "object",
+      "required": ["base"],
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "type": "string",
+          "description": "Substrato primario (es. 'natural-earth-50m', 'natural-earth-10m', 'osm-extract-<region>')."
+        },
+        "features": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Substrati addizionali (es. 'osm-iran-features', 'disputed-territories-v1')."
+        }
+      }
+    },
+
+    "Layer": {
+      "oneOf": [
+        { "$ref": "#/$defs/ZoneLayer" },
+        { "$ref": "#/$defs/LineLayer" },
+        { "$ref": "#/$defs/MarkerLayer" },
+        { "$ref": "#/$defs/LabelLayer" },
+        { "$ref": "#/$defs/AnnotationLayer" },
+        { "$ref": "#/$defs/InsetLayer" },
+        { "$ref": "#/$defs/CartoucheLayer" },
+        { "$ref": "#/$defs/DataLayer" },
+        { "$ref": "#/$defs/IconLayer" },
+        { "$ref": "#/$defs/RasterLayer" },
+        { "$ref": "#/$defs/NetworkLayer" },
+        { "$ref": "#/$defs/ControlLayer" },
+        { "$ref": "#/$defs/AdminChoroplethLayer" }
+      ],
+      "discriminator": { "propertyName": "type" }
+    },
+
+    "ControlLayer": {
+      "type": "object",
+      "description": "Controllo territoriale data-driven: le aree di fazione si DERIVANO da unità amministrative reali (geoBoundaries) invece di essere disegnate. Il renderer assegna ogni unità a una fazione (per `units` espliciti o per `anchors` città più vicine), dissolve, clippa al confine nazionale e fa border-snap per adiacenza. Una fazione con id 'uncontrolled' cattura il non-controllato e NON viene disegnata (resta sfondo).",
+      "required": ["id", "type", "admin_source", "factions"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/LayerId" },
+        "type": { "const": "control" },
+        "label": { "type": "string" },
+        "admin_source": {
+          "type": "object",
+          "required": ["country", "level"],
+          "additionalProperties": false,
+          "properties": {
+            "country": { "$ref": "#/$defs/EntityRef" },
+            "level": { "type": "integer", "minimum": 0, "maximum": 3, "description": "Livello admin geoBoundaries (0=paese, 1=regioni, 2=distretti, 3=sotto-distretti). Più alto = più dettaglio." }
+          }
+        },
+        "factions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string" },
+              "label": { "type": "string" },
+              "fill": { "$ref": "#/$defs/Color" },
+              "units": { "type": "array", "items": { "type": "string" }, "description": "Nomi unità admin (shapeName) controllate — tabella autoritativa." },
+              "anchors": {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    { "$ref": "#/$defs/EntityRef" },
+                    { "$ref": "#/$defs/LatLon" }
+                  ]
+                },
+                "description": "Città di controllo: EntityRef (es. 'entity:osm:misrata' — preferito, il motore risolve le coordinate) oppure [lon, lat]. Ogni unità va alla fazione con l'ancora più vicina."
+              }
+            }
+          }
+        },
+        "control_table": {
+          "description": "Interfaccia connettore dati: sorgente (path o url) di un JSON {nome_unità: faction_id} autoritativo per una data (prodotto da ACLED/Liveuamap/curatela). Vince sugli anchors.",
+          "oneOf": [
+            { "type": "string" },
+            { "type": "object", "additionalProperties": false, "properties": { "path": { "type": "string" }, "url": { "type": "string" } } }
+          ]
+        },
+        "style": { "$ref": "#/$defs/ZoneStyle" }
+      }
+    },
+
+    "DataLayer": {
+      "type": "object",
+      "description": "Layer data-driven (grammar of graphics, modello Vega-Lite): una TABELLA di righe → N feature generate dal renderer, invece di N layer dichiarati a mano. Separa DATI (data.values) da ENCODING (regole campo→canale); lo STILE resta nelle classi/temi. Vedi docs/data-driven-leap-study.md §Area 3.",
+      "required": ["id", "type", "mark", "data", "encoding"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/LayerId" },
+        "type": { "const": "data-layer" },
+        "mark": {
+          "type": "string",
+          "enum": ["marker", "zone", "line"],
+          "description": "Primitiva generata per ogni riga: 'marker' (punto), 'zone' (area/choropleth), 'line' (freccia/linea tra due entità)."
+        },
+        "subtype": {
+          "type": "string",
+          "description": "subtype del mark applicato a tutte le feature (es. 'city-other') per lo styling di classe."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["existing", "proposed", "historical", "destroyed", "approximate", "schematic"],
+          "description": "Status applicato a tutte le feature generate (come ZoneLayer/LineLayer/MarkerLayer)."
+        },
+        "data": {
+          "type": "object",
+          "required": ["values"],
+          "additionalProperties": false,
+          "properties": {
+            "values": {
+              "type": "array",
+              "items": { "type": "object" },
+              "description": "Tabella relazionale inline (snapshot → riproducibile). Ogni oggetto = una riga con attributi nominati."
+            }
+          }
+        },
+        "encoding": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "position": {
+              "type": "object",
+              "required": ["field"],
+              "additionalProperties": false,
+              "properties": { "field": { "type": "string" } },
+              "description": "Campo della riga che porta l'entity_ref/posizione (marker/zone). Non usato per mark:line."
+            },
+            "from": {
+              "type": "object",
+              "required": ["field"],
+              "additionalProperties": false,
+              "properties": { "field": { "type": "string" } },
+              "description": "Campo della riga con l'entity_ref di partenza (solo mark:line)."
+            },
+            "to": {
+              "type": "object",
+              "required": ["field"],
+              "additionalProperties": false,
+              "properties": { "field": { "type": "string" } },
+              "description": "Campo della riga con l'entity_ref di destinazione (solo mark:line)."
+            },
+            "label": {
+              "type": "object",
+              "required": ["field"],
+              "additionalProperties": false,
+              "properties": { "field": { "type": "string" } },
+              "description": "Campo della riga usato come etichetta della feature."
+            },
+            "color": {
+              "type": "object",
+              "required": ["field"],
+              "additionalProperties": false,
+              "properties": {
+                "field": { "type": "string" },
+                "base": {
+                  "type": "string",
+                  "description": "OPZIONALE — tinta base della rampa quantitativa (hex '#rrggbb' o token di tema, es. 'primary'). La rampa va chiaro→scuro su questa tinta. Default: primary di classe/tema. Permette rampe semanticamente coerenti (caffè→bruno, debito→rosso, foreste→verde) senza ereditare il freddo di default della classe analitica."
+                },
+                "range": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "description": "OPZIONALE — alternativa a `base`: lista di tinte chiaro→scuro; l'ultima è usata come tinta base della rampa."
+                }
+              },
+              "description": "Campo CATEGORIALE → tinta (Bertin §B.12), oppure campo QUANTITATIVO → rampa sequenziale chiaro→scuro su `base`. Valori categoriali distinti mappati a palette qualitativa, deterministico per ordine di apparizione."
+            },
+            "size": {
+              "type": "object",
+              "required": ["field"],
+              "additionalProperties": false,
+              "properties": { "field": { "type": "string" } },
+              "description": "Campo QUANTITATIVO → dimensione (marker: area graduated-symbol; line: stroke_width graduated)."
+            }
+          }
+        },
+        "id_key": {
+          "type": "string",
+          "description": "Campo usato come key stabile per l'id per-feature ('layer_id:value', D3 data-join key function) → editabilità puntuale. Default: indice di riga."
+        },
+        "show_legend": {
+          "type": "boolean",
+          "description": "Se false, sopprime la colorbar automatica del choropleth (§B.10). Default true."
+        },
+        "legend_position": {
+          "type": "string",
+          "enum": ["auto", "bottom-right", "bottom-left", "top-right", "top-left"],
+          "description": "Posizione della colorbar nel frame mappa. 'auto' sceglie l'angolo meno occupato."
+        },
+        "simplify": {
+          "description": "Semplificazione topologica VW per zone ad alta densità (§A.5). true=forza, false=disabilita, 'auto'=applica quando n_feature >= 15. Default 'auto'.",
+          "oneOf": [
+            { "type": "boolean" },
+            { "type": "string", "enum": ["auto"] }
+          ]
+        },
+        "simplify_tolerance": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Epsilon VW per toposimplify (area minima triangolo in gradi). Default 1.0 per Natural Earth 110m."
+        }
+      }
+    },
+
+    "LayerId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$",
+      "minLength": 2,
+      "maxLength": 80
+    },
+
+    "AdminChoroplethLayer": {
+      "type": "object",
+      "description": "Choropleth data-driven su unità amministrative REALI (sub-nazionali): le aree per stato/provincia/contea si DERIVANO dai confini geoBoundaries (gbOpen), non si disegnano. Il renderer carica le unità ADM<level> del paese e colora ogni unità per il `value` corrispondente in `values` (chiave = nome unità). Risolve la classe 'per stato/contea/provincia' (elezioni USA, stati indiani, regioni). NB: le chiavi di `values` devono corrispondere ai nomi delle unità geoBoundaries (match case/accent-insensitive); le unità senza dato restano neutre.",
+      "required": ["id", "type", "admin_source", "values"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/LayerId" },
+        "type": { "const": "admin-choropleth" },
+        "subtype": {
+          "type": "string",
+          "enum": ["choropleth-quantitative", "choropleth-qualitative"],
+          "description": "quantitative: value numerico → rampa classata. qualitative: value categoriale (stringa) → palette."
+        },
+        "label": { "type": "string" },
+        "admin_source": {
+          "type": "object",
+          "required": ["country", "level"],
+          "additionalProperties": false,
+          "properties": {
+            "country": { "$ref": "#/$defs/EntityRef" },
+            "level": { "type": "integer", "minimum": 0, "maximum": 4, "description": "Livello admin geoBoundaries (1=stati/province, 2=contee/distretti)." },
+            "name_field": { "type": "string", "description": "Proprietà geoBoundaries con il nome unità (default shapeName)." }
+          }
+        },
+        "values": {
+          "type": "object",
+          "description": "Mappa nome-unità → valore (numero per quantitative, stringa per qualitative).",
+          "additionalProperties": { "type": ["number", "string"] }
+        },
+        "scheme": { "$ref": "#/$defs/ChoroplethScheme" },
+        "show_legend": { "type": "boolean" },
+        "legend_position": { "type": "string" },
+        "style": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "fill_opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+            "outline": { "type": "string" },
+            "outline_width": { "type": "number", "minimum": 0 }
+          }
+        }
+      }
+    },
+
+    "ZoneLayer": {
+      "type": "object",
+      "required": ["id", "type", "subtype"],
+      "additionalProperties": false,
+      "description": "Una zone definisce un'area. Deve avere ESATTAMENTE UNO di: `members` (lista di entità), `composition` (operazione spaziale), o `geometry_source` (GeoJSON esterno — V2). Vincolo enforced via oneOf.",
+      "properties": {
+        "id": { "$ref": "#/$defs/LayerId" },
+        "type": { "const": "zone" },
+        "subtype": {
+          "type": "string",
+          "enum": [
+            "political-de-jure",
+            "political-de-facto",
+            "control-contested",
+            "influence-sphere",
+            "membership",
+            "choropleth-quantitative",
+            "choropleth-qualitative",
+            "ethnic",
+            "linguistic",
+            "religious"
+          ]
+        },
+        "label": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["existing", "proposed", "historical", "destroyed", "approximate", "schematic"]
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "Linea 3 D4: controllo rendering visivo. Default (assente) = auto-detect: layer ref-targeted da un altro layer è 'intermedio' (no render visivo, ma ancora risolvibile via LayerResolver); layer no-ref-targeted è 'output finale' (render visivo). Override autoriale: visible=true forza rendering anche se intermedio; visible=false skip rendering anche se output finale."
+        },
+        "members": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ZoneMember" },
+          "minItems": 1
+        },
+        "composition": { "$ref": "#/$defs/ZoneComposition" },
+        "geometry_source": { "$ref": "#/$defs/GeometrySource" },
+        "clip": {
+          "type": "string",
+          "description": "Ritaglia la geometria della zona a un confine: un EntityRef (es. 'entity:SYR' → solo dentro la Siria) oppure 'land' (solo terraferma, niente mare). Impedisce lo sconfinamento in altri paesi o nel mare. Se assente, eredita map_region.focus quando definito."
+        },
+        "status_scale": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Per subtype 'membership': scala ordinale di status (es. [member, candidate, potential, frozen]). N19/round 3."
+        },
+        "scheme": { "$ref": "#/$defs/ChoroplethScheme" },
+        "source": { "$ref": "#/$defs/NodeSource" },
+        "show_legend": {
+          "type": "boolean",
+          "description": "Per choropleth-quantitative con `members`+`value`: se false, sopprime la colorbar automatica (§B.10). Default true."
+        },
+        "legend_position": {
+          "type": "string",
+          "enum": ["auto", "bottom-right", "bottom-left", "top-right", "top-left"],
+          "description": "Posizione della colorbar del choropleth-zone. 'auto' sceglie l'angolo meno occupato."
+        },
+        "style": { "$ref": "#/$defs/ZoneStyle" }
+      },
+      "oneOf": [
+        {
+          "required": ["members"],
+          "allOf": [
+            { "not": { "required": ["composition"] } },
+            { "not": { "required": ["geometry_source"] } }
+          ]
+        },
+        {
+          "required": ["composition"],
+          "allOf": [
+            { "not": { "required": ["members"] } },
+            { "not": { "required": ["geometry_source"] } }
+          ]
+        },
+        {
+          "required": ["geometry_source"],
+          "allOf": [
+            { "not": { "required": ["members"] } },
+            { "not": { "required": ["composition"] } }
+          ]
+        }
+      ]
+    },
+
+    "GeometrySource": {
+      "type": "object",
+      "description": "External GeoJSON geometry source for a zone (V2 — Livello A architettura storica). Exactly one of path, url, or session. WGS84 assumed. FeatureCollection: all Polygon/MultiPolygon features are unioned.",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Relative or absolute path to a local GeoJSON file."
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "HTTP/HTTPS URL of a GeoJSON file (e.g. AWMC, CSHAPES)."
+        },
+        "session": {
+          "type": "string",
+          "description": "Session-scoped GeoJSON key — Studio V2 only. Not available in standalone renderer."
+        }
+      },
+      "oneOf": [
+        {
+          "required": ["path"],
+          "allOf": [
+            { "not": { "required": ["url"] } },
+            { "not": { "required": ["session"] } }
+          ]
+        },
+        {
+          "required": ["url"],
+          "allOf": [
+            { "not": { "required": ["path"] } },
+            { "not": { "required": ["session"] } }
+          ]
+        },
+        {
+          "required": ["session"],
+          "allOf": [
+            { "not": { "required": ["path"] } },
+            { "not": { "required": ["url"] } }
+          ]
+        }
+      ]
+    },
+
+    "ZoneMember": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["entity_ref"],
+          "additionalProperties": false,
+          "properties": {
+            "entity_ref": { "$ref": "#/$defs/EntityRef" },
+            "weight": {
+              "type": "string",
+              "enum": ["full", "economic_only", "military_only", "partial"]
+            },
+            "value": {
+              "type": ["number", "string"],
+              "description": "Numero per choropleth-quantitative; stringa (categoria) per choropleth-qualitative (es. vincitore elezione, tipo di alleanza)."
+            },
+            "label": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["region"],
+          "additionalProperties": false,
+          "properties": {
+            "region": {
+              "type": "string",
+              "description": "Regione composta, risolvibile via substrato."
+            },
+            "weight": {
+              "type": "string",
+              "enum": ["full", "economic_only", "military_only", "partial"]
+            },
+            "value": {
+              "type": ["number", "string"],
+              "description": "Numero per choropleth-quantitative; stringa (categoria) per choropleth-qualitative."
+            },
+            "label": { "type": "string" }
+          }
+        }
+      ]
+    },
+
+    "LayerRef": {
+      "type": "string",
+      "pattern": "^ref:[a-z][a-z0-9_-]*[a-z0-9]$",
+      "description": "Riferimento intra-documento a un layer dello stesso doc (es. 'ref:line-of-contact'). Linea 3 (Constructor primitives) — abilita composition pipelines (DAG di operazioni che dipendono l'una dall'altra). Il resolver fa cycle detection + topological sort. Il layer referenziato MUST esistere nel documento."
+    },
+
+    "OperandRef": {
+      "description": "Operando di una composition. Può essere entity_ref (substrate), ref:layer-id (intra-doc, Linea 3), oppure coordinates [lon,lat] (punto diretto, v1.10). Le coordinate sono utili per: buffer attorno a un punto non nominato (sito di lancio, nave in mare aperto); convex-hull/concave-hull di una nuvola di punti a coordinate (area libera quando l'entità non è nei substrate, es. ZEE, no-fly, mosaico sub-nazionale). Preferire sempre un entity_ref quando l'entità esiste nei substrate.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["entity_ref"],
+          "additionalProperties": false,
+          "properties": {
+            "entity_ref": { "$ref": "#/$defs/EntityRef" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["ref"],
+          "additionalProperties": false,
+          "properties": {
+            "ref": { "$ref": "#/$defs/LayerRef" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["coordinates"],
+          "additionalProperties": false,
+          "properties": {
+            "coordinates": { "$ref": "#/$defs/LatLon" }
+          }
+        }
+      ]
+    },
+
+    "ZoneComposition": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Composizione spaziale: la zone è definita come operazione spaziale su geometrie di altre entità o layer. Risolta dal renderer pre-rendering via shapely. Linea 1: union, difference. Linea 3: convex-hull, concave-hull, buffer-along-line, intersect.",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "enum": [
+            "union",
+            "difference",
+            "convex-hull",
+            "concave-hull",
+            "buffer-along-line",
+            "buffer",
+            "intersect"
+          ],
+          "description": "Operazione spaziale. Vedi geometry-construction-canon §§3-4 (Linea 1 union/difference), §§7-10 (Linea 3 constructor primitives). buffer: zona radiale attorno a un'entità (V2 Linea 1.5)."
+        },
+        "operands": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/OperandRef" },
+          "description": "Operandi della composition. Required per union/difference/convex-hull/concave-hull/intersect. NON per buffer-along-line (usa line_ref invece)."
+        },
+        "alpha": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Solo per operation: concave-hull. Range 0..1 normalizzato. 0 ≈ convex, 0.3-0.5 default, >0.7 molto concavo. Vedi canon §8."
+        },
+        "line_ref": {
+          "$ref": "#/$defs/LayerRef",
+          "description": "Solo per operation: buffer-along-line. Riferimento al line layer da cui costruire il buffer."
+        },
+        "distance_m": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Solo per operation: buffer-along-line. Distanza geodetica del buffer in metri."
+        },
+        "side": {
+          "type": "string",
+          "enum": ["left", "right", "both"],
+          "description": "Solo per operation: buffer-along-line. Lato del buffer rispetto alla direzione dei waypoints (left/right) o simmetrico (both). Default: both."
+        }
+      },
+      "required": ["operation"],
+      "oneOf": [
+        {
+          "description": "union / difference / convex-hull / concave-hull / intersect: required operands (minItems 2). concave-hull accetta anche alpha.",
+          "properties": {
+            "operation": {
+              "enum": ["union", "difference", "convex-hull", "concave-hull", "intersect"]
+            },
+            "operands": { "minItems": 2 }
+          },
+          "required": ["operands"]
+        },
+        {
+          "description": "buffer-along-line: required line_ref + distance_m, no operands.",
+          "properties": {
+            "operation": { "const": "buffer-along-line" }
+          },
+          "required": ["line_ref", "distance_m"],
+          "not": { "required": ["operands"] }
+        },
+        {
+          "description": "buffer: radial zone around an entity. Required: operands (exactly 1 entity) + distance_m. No line_ref.",
+          "properties": {
+            "operation": { "const": "buffer" },
+            "operands": { "minItems": 1, "maxItems": 1 }
+          },
+          "required": ["operands", "distance_m"],
+          "not": { "required": ["line_ref"] }
+        }
+      ]
+    },
+
+    "NodeSource": {
+      "description": "Provenienza per-nodo (§B.11 / Blocker 3): cita la fonte del dato/geometria di QUESTO elemento, distinta da metadata.sources a livello documento. Stringa libera (citazione, URL, dataset) o oggetto strutturato.",
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string" },
+            "url": { "type": "string", "format": "uri" },
+            "accessed": { "$ref": "#/$defs/ISODate" },
+            "note": { "type": "string" }
+          },
+          "anyOf": [{ "required": ["name"] }, { "required": ["url"] }]
+        }
+      ]
+    },
+
+    "ChoroplethScheme": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": ["natural-breaks", "equal-interval", "quantile", "manual", "unclassified"]
+        },
+        "classes": { "type": "integer", "minimum": 2, "maximum": 9 },
+        "polarity": { "type": "string", "enum": ["unipolar", "bipolar"] },
+        "ramp": { "type": "string" },
+        "breaks": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 1,
+          "description": "Upper-bound espliciti delle classi per method:manual (es. [2, 3, 4] = 4 classi: ≤2, 2–3, 3–4, >4). Ordinati crescenti. Ignorato dagli altri metodi."
+        }
+      }
+    },
+
+    "ZoneStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fill": { "$ref": "#/$defs/Color" },
+        "fill_opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "fill_pattern": { "type": "string" },
+        "outline": {
+          "type": "string",
+          "enum": ["solid", "dashed", "dotted", "dash-dot", "none"]
+        },
+        "outline_color": { "$ref": "#/$defs/Color" },
+        "outline_width": { "type": "number", "minimum": 0 },
+        "outline_dash": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 2
+        }
+      }
+    },
+
+    "LineLayer": {
+      "type": "object",
+      "required": ["id", "type", "subtype", "geometry"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/LayerId" },
+        "type": { "const": "line" },
+        "visible": {
+          "type": "boolean",
+          "description": "Linea 3 D4: controllo rendering visivo. Vedi ZoneLayer.visible per semantica auto-detect."
+        },
+        "subtype": {
+          "type": "string",
+          "enum": [
+            "border-recognized",
+            "border-de-facto",
+            "border-disputed",
+            "frontier-historical",
+            "movement-arrow",
+            "route-trade",
+            "route-naval",
+            "route-air",
+            "route-pipeline",
+            "route-rail",
+            "infrastructure-linear"
+          ]
+        },
+        "label": { "type": "string" },
+        "geometry": { "$ref": "#/$defs/LineGeometry" },
+        "status": {
+          "type": "string",
+          "enum": ["existing", "proposed", "historical", "destroyed", "approximate", "schematic"]
+        },
+        "arrow": { "$ref": "#/$defs/LineArrow" },
+        "style": { "$ref": "#/$defs/LineStyle" },
+        "source": { "$ref": "#/$defs/NodeSource" }
+      }
+    },
+
+    "AnchorPoint": {
+      "oneOf": [
+        { "$ref": "#/$defs/EntityRef" },
+        {
+          "type": "object",
+          "required": ["coordinates"],
+          "additionalProperties": false,
+          "description": "Anchor a coordinate dirette [lon, lat] WGS84 (v1.1, additivo). Per estremi di linea su punti non nominati — non presenti in Natural Earth/ISO, curated OSM o disputed-territories (es. un'isola minore, un punto in mare aperto, un waypoint geografico). Risolto direttamente dal renderer, senza entity resolution. Preferire sempre un entity_ref quando l'entità esiste nei substrate.",
+          "properties": {
+            "coordinates": { "$ref": "#/$defs/LatLon" }
+          }
+        }
+      ]
+    },
+
+    "LineGeometry": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["points"],
+          "additionalProperties": false,
+          "properties": {
+            "points": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/LatLon" },
+              "minItems": 2
+            },
+            "shape": {
+              "type": "string",
+              "enum": ["curved", "linear", "stylized"]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["anchor_start", "anchor_end"],
+          "additionalProperties": false,
+          "properties": {
+            "anchor_start": { "$ref": "#/$defs/AnchorPoint" },
+            "anchor_end": { "$ref": "#/$defs/AnchorPoint" },
+            "shape": {
+              "type": "string",
+              "enum": ["curved", "linear", "stylized"]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["anchor_start", "waypoints"],
+          "additionalProperties": false,
+          "properties": {
+            "anchor_start": { "$ref": "#/$defs/AnchorPoint" },
+            "anchor_end": { "$ref": "#/$defs/AnchorPoint" },
+            "waypoints": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/Waypoint" },
+              "minItems": 1
+            },
+            "shape": {
+              "type": "string",
+              "enum": ["curved", "linear", "stylized"]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["waypoints"],
+          "additionalProperties": false,
+          "description": "Forma uniforme: lista di waypoint eterogenei (anchor-based o bearing-based). Il primo waypoint MUST essere anchor-based (bearing_from_previous senza previous è undefined): vincolo applicato dal resolver in fase di dry-run, non dallo schema sintattico. I waypoint successivi sono risolti in sequenza via Vincenty.",
+          "properties": {
+            "waypoints": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/Waypoint" },
+              "minItems": 2
+            },
+            "shape": {
+              "type": "string",
+              "enum": ["curved", "linear", "stylized"]
+            }
+          }
+        }
+      ]
+    },
+
+    "Waypoint": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["distance_m"],
+          "additionalProperties": false,
+          "description": "Waypoint bearing-based: posizione calcolata via Vincenty da bearing + distanza rispetto al waypoint precedente (o di partenza).",
+          "properties": {
+            "bearing_from_previous": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 360,
+              "description": "Bearing geodetico in gradi rispetto al waypoint precedente (0 = nord, 90 = est)."
+            },
+            "bearing_from_start": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 360,
+              "description": "Bearing geodetico in gradi rispetto al primo waypoint."
+            },
+            "distance_m": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Distanza geodetica in metri."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["anchor"],
+          "additionalProperties": false,
+          "description": "Waypoint anchor-based: la posizione del waypoint è la geometria risolta di un'entità.",
+          "properties": {
+            "anchor": {
+              "type": "object",
+              "required": ["entity_ref"],
+              "additionalProperties": false,
+              "properties": {
+                "entity_ref": { "$ref": "#/$defs/EntityRef" }
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    "LineArrow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "head": {
+          "type": "string",
+          "enum": ["single", "double", "none"]
+        },
+        "role": {
+          "type": "string",
+          "enum": ["flow", "movement", "influence"]
+        }
+      }
+    },
+
+    "LineStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stroke": { "$ref": "#/$defs/Color" },
+        "stroke_pattern": {
+          "type": "string",
+          "enum": ["solid", "dashed", "dotted", "dash-dot"]
+        },
+        "stroke_width": { "type": "number", "minimum": 0 },
+        "stroke_color": { "$ref": "#/$defs/Color" },
+        "stroke_dash": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 2
+        },
+        "arrowhead_size": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Fattore relativo per la testa freccia: mutation_scale = stroke_width × arrowhead_size. Default 6 se non specificato. Valori tipici: 6 (analytic), 7–8 (narrative), 10 (dramatic)."
+        },
+        "curve": {
+          "type": "boolean",
+          "description": "Se true, la linea viene disegnata come bezier quadratica arcuata (bow northward). Utile per movement-arrow in stile continental-narrative. Il tema porta il default per subtype; l'autore può sovrascrivere per-layer."
+        },
+        "curve_bulge": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5,
+          "description": "Intensità dell'arco: frazione della lunghezza della corda usata come offset perpendicolare. Default 0.12 (12%). Aumentare per archi più pronunciati."
+        }
+      }
+    },
+
+    "MarkerLayer": {
+      "type": "object",
+      "required": ["id", "type", "subtype", "position"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/LayerId" },
+        "type": { "const": "marker" },
+        "subtype": {
+          "type": "string",
+          "enum": [
+            "city-capital",
+            "city-regional",
+            "city-other",
+            "military-base",
+            "unit-block",
+            "infrastructure-point",
+            "event-strike",
+            "event-political",
+            "pictogram-flag-state",
+            "pictogram-symbol",
+            "chokepoint-strategic",
+            "border-crossing",
+            "landmark"
+          ]
+        },
+        "label": { "type": "string" },
+        "position": { "$ref": "#/$defs/MarkerPosition" },
+        "style": { "$ref": "#/$defs/MarkerStyle" },
+        "status": {
+          "type": "string",
+          "enum": ["existing", "proposed", "historical", "destroyed", "approximate", "schematic"]
+        },
+        "label_placement": {
+          "type": "string",
+          "enum": ["above", "below", "left", "right", "auto"]
+        },
+        "value_semantic": { "type": "string", "enum": ["military", "economic", "social"], "description": "Per marker graduati-per-valore: natura della quantità (round 3 N21)." },
+        "accumulative": { "type": "boolean", "description": "Il simbolo cresce nel tempo (cerchi-morte che si accumulano, m046). Legato a time_layers. N21." },
+        "source": { "$ref": "#/$defs/NodeSource" }
+      }
+    },
+
+    "MarkerPosition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["entity_ref"],
+          "additionalProperties": false,
+          "properties": {
+            "entity_ref": { "$ref": "#/$defs/EntityRef" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["coordinates"],
+          "additionalProperties": false,
+          "properties": {
+            "coordinates": { "$ref": "#/$defs/LatLon" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["anchor", "bearing", "distance_m"],
+          "additionalProperties": false,
+          "description": "Anchor + bearing geodetico + distanza. Il renderer risolve via Vincenty: il punto si trova a `distance_m` dall'entità di anchor sul bearing dato.",
+          "properties": {
+            "anchor": {
+              "type": "object",
+              "required": ["entity_ref"],
+              "additionalProperties": false,
+              "properties": {
+                "entity_ref": { "$ref": "#/$defs/EntityRef" }
+              }
+            },
+            "bearing": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 360,
+              "description": "Bearing geodetico in gradi (0 = nord, 90 = est)."
+            },
+            "distance_m": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Distanza geodetica dall'anchor in metri."
+            }
+          }
+        }
+      ]
+    },
+
+    "MarkerStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "icon": {
+          "type": "string",
+          "description": "Glifo del marker (circle/square/shield/anchor/star/explosion/…). Per subtype 'unit-block' indica invece il simbolo di branca NATO-style disegnato dentro il riquadro: 'infantry' (X), 'cavalry' (diagonale), 'armor' (ovale); assente o altro = riquadro vuoto. Il colore (style.color) distingue lo schieramento."
+        },
+        "size": {
+          "type": "string",
+          "enum": ["small", "medium", "large"]
+        },
+        "color": { "$ref": "#/$defs/Color" }
+      }
+    },
+
+    "LabelLayer": {
+      "type": "object",
+      "required": ["id", "type", "subtype", "text", "anchor"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/LayerId" },
+        "type": { "const": "label" },
+        "subtype": {
+          "type": "string",
+          "enum": [
+            "toponym-country",
+            "toponym-region",
+            "toponym-city",
+            "toponym-water",
+            "toponym-feature",
+            "toponym-historical"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text_alternative": {
+          "type": ["string", "null"]
+        },
+        "anchor": { "$ref": "#/$defs/LabelAnchor" },
+        "offset": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" }
+          }
+        },
+        "orientation": {
+          "type": "string",
+          "enum": ["horizontal", "along-curve", "vertical-up", "vertical-down"]
+        },
+        "typography": { "$ref": "#/$defs/Typography" }
+      }
+    },
+
+    "LabelAnchor": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["entity_ref"],
+          "additionalProperties": false,
+          "properties": {
+            "entity_ref": { "$ref": "#/$defs/EntityRef" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["coordinates"],
+          "additionalProperties": false,
+          "properties": {
+            "coordinates": { "$ref": "#/$defs/LatLon" }
+          }
+        }
+      ]
+    },
+
+    "Typography": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": {
+          "type": "string",
+          "enum": ["title", "subtitle", "primary", "secondary", "tertiary"]
+        },
+        "weight": {
+          "type": "string",
+          "enum": ["regular", "medium", "bold"]
+        },
+        "style": {
+          "type": "string",
+          "enum": ["regular", "italic", "italic-serif"]
+        },
+        "case": {
+          "type": "string",
+          "enum": ["regular", "uppercase", "lowercase", "smallcaps"]
+        },
+        "color": { "$ref": "#/$defs/Color" },
+        "letter_spacing": { "type": "number" }
+      }
+    },
+
+    "AnnotationLayer": {
+      "type": "object",
+      "required": ["id", "type", "subtype", "text", "anchor"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/LayerId" },
+        "type": { "const": "annotation" },
+        "subtype": {
+          "type": "string",
+          "enum": ["editorial-narrative", "prose-block"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "anchor": { "$ref": "#/$defs/AnnotationAnchor" },
+        "position": {
+          "type": "string",
+          "enum": [
+            "above-feature",
+            "below-feature",
+            "left-of-feature",
+            "right-of-feature",
+            "top-left",
+            "top-right",
+            "bottom-left",
+            "bottom-right"
+          ]
+        },
+        "width_percent": {
+          "type": "number",
+          "minimum": 5,
+          "maximum": 60,
+          "description": "Per prose-block. % della larghezza della mappa."
+        },
+        "typography": { "$ref": "#/$defs/Typography" }
+      }
+    },
+
+    "AnnotationAnchor": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["type", "target_id"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "feature" },
+            "target_id": { "$ref": "#/$defs/LayerId" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "free" },
+            "coordinates": { "$ref": "#/$defs/LatLon" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "margin" }
+          }
+        }
+      ]
+    },
+
+    "InsetLayer": {
+      "type": "object",
+      "required": ["id", "type", "subtype", "position", "inset_map_region"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/LayerId" },
+        "type": { "const": "inset" },
+        "subtype": {
+          "type": "string",
+          "enum": ["detail-zoom", "overview", "locator", "comparison"]
+        },
+        "title": { "type": "string" },
+        "position": {
+          "type": "string",
+          "enum": [
+            "top-left",
+            "top-right",
+            "bottom-left",
+            "bottom-right",
+            "custom"
+          ]
+        },
+        "size_percent": {
+          "type": "number",
+          "minimum": 5,
+          "maximum": 50
+        },
+        "custom_position": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x_percent", "y_percent"],
+          "properties": {
+            "x_percent": { "type": "number", "minimum": 0, "maximum": 100 },
+            "y_percent": { "type": "number", "minimum": 0, "maximum": 100 }
+          }
+        },
+        "inset_map_region": { "$ref": "#/$defs/MapRegion" }
+      }
+    },
+
+    "CartoucheLayer": {
+      "type": "object",
+      "required": ["id", "type", "subtype"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/LayerId" },
+        "type": { "const": "cartouche" },
+        "subtype": {
+          "type": "string",
+          "enum": ["title", "legend", "scale-and-north", "source-credit", "disclaimer"]
+        },
+        "position": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "top-banner",
+            "bottom-banner",
+            "top-left",
+            "top-right",
+            "bottom-left",
+            "bottom-right",
+            "left-mid",
+            "right-mid"
+          ],
+          "description": "Posizione del cartouche. Per `subtype: legend`, valore `auto` (default se assente) attiva auto-placement: il renderer sceglie il corner dell'area mappa con minor overlap rispetto ai feature layer. Vedi cartographic-canon §B.7 'Cartouche-legend integrata, auto-placement'."
+        },
+        "auto_generated": { "type": "boolean" },
+        "contents": {
+          "type": "object",
+          "description": "Contenuti subtype-specifici. Schema loose by design: title ha {title, subtitle, series_marker}, legend ha {notes, auto_entries}, scale-and-north ha {scale_unit, north_arrow_style}, source-credit ha {text}, disclaimer ha {text}.",
+          "additionalProperties": true
+        }
+      }
+    },
+
+    "Provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "generated_by": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "tool": { "type": "string" },
+            "version": { "type": "string" },
+            "timestamp": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "source_documents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string" },
+              "hash": { "type": "string" },
+              "role": {
+                "type": "string",
+                "enum": ["input", "reference", "validation"]
+              }
+            }
+          }
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["timestamp", "action"],
+            "properties": {
+              "timestamp": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "action": { "type": "string" },
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "create_layer",
+                  "modify_layer",
+                  "delete_layer",
+                  "add_member",
+                  "remove_member",
+                  "modify_arrow",
+                  "modify_annotation",
+                  "change_view",
+                  "apply_class",
+                  "set_disambiguation"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "IconLayer": {
+      "type": "object",
+      "description": "Icone custom (PNG/SVG) posizionate a coordinate geografiche o entità nominate.",
+      "required": ["id", "type", "positions"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/LayerId" },
+        "type": { "const": "icon" },
+        "asset_id": { "type": "string", "description": "ID asset del progetto (PNG o SVG caricato dall'utente)." },
+        "svg_inline": { "type": "string", "description": "SVG inline generato dall'AI (alternativa a asset_id per icone semplici)." },
+        "positions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["coordinates"],
+                "additionalProperties": false,
+                "properties": {
+                  "coordinates": {
+                    "type": "array",
+                    "items": { "type": "number" },
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "description": "GeoJSON convention: [lon, lat]"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["entity_ref"],
+                "additionalProperties": false,
+                "properties": {
+                  "entity_ref": { "$ref": "#/$defs/EntityRef" }
+                }
+              }
+            ]
+          }
+        },
+        "label": { "type": "string" },
+        "visible": { "type": "boolean", "default": true },
+        "style": { "$ref": "#/$defs/IconStyle" }
+      }
+    },
+
+    "IconStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": {
+          "oneOf": [
+            { "type": "string", "enum": ["small", "medium", "large", "xl"] },
+            {
+              "type": "object",
+              "required": ["px"],
+              "additionalProperties": false,
+              "properties": { "px": { "type": "number", "minimum": 4, "maximum": 256 } }
+            }
+          ],
+          "default": "medium"
+        },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1, "default": 1.0 },
+        "anchor": { "type": "string", "enum": ["center", "bottom", "top"], "default": "center" }
+      }
+    },
+
+    "RasterLayer": {
+      "type": "object",
+      "description": "Overlay PNG/JPG georeferenziato sovrapposto alla mappa (heatmap, satellite parziale, overlay tematico).",
+      "required": ["id", "type", "asset_id", "extent"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/LayerId" },
+        "type": { "const": "raster" },
+        "asset_id": { "type": "string", "description": "ID asset del progetto (PNG/JPG)." },
+        "extent": {
+          "type": "object",
+          "required": ["lon_min", "lat_min", "lon_max", "lat_max"],
+          "additionalProperties": false,
+          "properties": {
+            "lon_min": { "type": "number", "minimum": -180, "maximum": 180 },
+            "lat_min": { "type": "number", "minimum": -90, "maximum": 90 },
+            "lon_max": { "type": "number", "minimum": -180, "maximum": 180 },
+            "lat_max": { "type": "number", "minimum": -90, "maximum": 90 }
+          }
+        },
+        "visible": { "type": "boolean", "default": true },
+        "style": { "$ref": "#/$defs/RasterStyle" }
+      }
+    },
+
+    "RasterStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1, "default": 1.0 },
+        "zorder": { "type": "integer", "minimum": 0, "maximum": 20, "default": 2 }
+      }
+    },
+
+    "NetworkLayer": {
+      "type": "object",
+      "description": "Primitiva relazionale (← N20 / §B1 tassonomia v0.6): nodi + archi che esprimono RELAZIONE (chi-connesso-a-chi), distinta da line/arrow (flusso direzionale). Casi: reti infrastrutturali, alleanze come grafo, flussi finanziari. Esemplare m047 (voli CIA).",
+      "required": ["type", "nodes", "edges"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "network" },
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["anchor"],
+            "properties": {
+              "id": { "type": "string" },
+              "anchor": { "$ref": "#/$defs/EntityRef" },
+              "weight": { "type": "number" }
+            }
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to"],
+            "properties": {
+              "from": { "type": "string" },
+              "to": { "type": "string" },
+              "weight": { "type": "number" },
+              "label": { "type": "string" }
+            }
+          }
+        },
+        "source": { "$ref": "#/$defs/NodeSource" }
+      }
+    }
+  }
+}

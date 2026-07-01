@@ -1,0 +1,30 @@
+gesta_version: "1.0"
+format_type: map
+id: data-layer-choropleth-fixture
+class: gesta-core/continental-narrative@1.0
+metadata:
+  title: "Data-layer choropleth fixture"
+  authors: ["Test Suite"]
+  publication_date: "2026-06-09"
+  language: en
+  temporal_reference: {type: instant, value: "2026-06-09"}
+map_region:
+  basemap:
+    extent: {bbox: [-11, 35, 30, 60]}
+    projection: {type: robinson}
+    substrate: {base: natural-earth-110m}
+  layers:
+    - id: choro
+      type: data-layer
+      mark: zone
+      subtype: choropleth-quantitative
+      id_key: iso
+      data:
+        values:
+          - {iso: DEU, value: 84, ref: "entity:DEU"}
+          - {iso: FRA, value: 68, ref: "entity:FRA"}
+          - {iso: ITA, value: 60, ref: "entity:ITA"}
+          - {iso: ESP, value: 9,  ref: "entity:ESP"}
+      encoding:
+        position: {field: ref}
+        color: {field: value}

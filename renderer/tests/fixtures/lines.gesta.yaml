@@ -1,0 +1,85 @@
+gesta_version: "1.0"
+format_type: map
+id: doc-test-lines-2026-05-13
+
+class: gesta-core/continental-narrative@1.0
+
+metadata:
+  title: "Test line rendering — Mar Nero"
+  authors: ["Test Suite"]
+  publication_date: "2026-05-13"
+  language: it
+  temporal_reference:
+    type: instant
+    value: "2026-05-13"
+
+disambiguation_state:
+  crimea: dual_name
+
+map_region:
+  basemap:
+    extent:
+      bbox: [20, 38, 50, 52]
+    projection:
+      type: lambert-conformal-conic
+      centered_on: [35, 45]
+    substrate:
+      base: natural-earth-110m
+
+  layers:
+    - id: line-contact-front
+      type: line
+      subtype: border-de-facto
+      label: "Line of contact"
+      geometry:
+        points:
+          - [38.5, 50.0]
+          - [37.8, 49.0]
+          - [37.2, 47.8]
+          - [36.5, 46.8]
+          - [35.0, 46.5]
+        shape: linear
+      status: existing
+
+    - id: line-attack-route
+      type: line
+      subtype: movement-arrow
+      label: "Attacco navale"
+      geometry:
+        points:
+          - [30.74, 46.48]
+          - [33.52, 44.61]
+        shape: linear
+      status: existing
+      style:
+        stroke_color: "#8B2E3F"
+        stroke_width: 3.5
+
+    - id: line-pipeline
+      type: line
+      subtype: route-pipeline
+      label: "Gasdotto"
+      geometry:
+        points:
+          - [37.77, 44.72]
+          - [35.0, 42.0]
+          - [29.0, 41.0]
+        shape: linear
+      status: existing
+
+    - id: line-trade-route
+      type: line
+      subtype: route-trade
+      label: "Rotta commerciale"
+      geometry:
+        anchor_start: "entity:UKR"
+        anchor_end: "entity:TUR"
+        shape: linear
+      status: existing
+
+    - id: cartouche-title
+      type: cartouche
+      subtype: title
+      position: top-banner
+      contents:
+        title: "Test line rendering"

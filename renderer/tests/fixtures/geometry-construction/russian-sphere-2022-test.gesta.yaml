@@ -1,0 +1,38 @@
+gesta_version: "1.0"
+format_type: map
+id: russian-sphere-2022-d5-test
+class: gesta-core/bare@1.0
+
+metadata:
+  title: "Russian sphere 2022 — D5 test fixture (proxy ISO-only)"
+  subtitle: "Composition union RUS+BLR+KAZ as CSTO-sphere proxy"
+  authors: ["Gesta Linea 1 D5"]
+  publication_date: "2026-05-18"
+  language: "en"
+  temporal_reference:
+    type: instant
+    value: "2022-12-31"
+
+map_region:
+  basemap:
+    extent:
+      bbox: [20.0, 35.0, 180.0, 80.0]
+    projection:
+      type: robinson
+    substrate:
+      base: natural-earth-110m
+
+  layers:
+    # Sfera composita post-2022, proxy ISO-only.
+    # Linea 1 §7 scoperte aperte: fixture con entity:disputed-territories:*
+    # rimandata a post-Linea 1 quando EntityResolver V0.3 wired.
+    - id: zone-russian-sphere-2022
+      type: zone
+      subtype: influence-sphere
+      label: "CSTO sphere (2022 proxy)"
+      composition:
+        operation: union
+        operands:
+          - entity_ref: "entity:RUS"
+          - entity_ref: "entity:BLR"
+          - entity_ref: "entity:KAZ"

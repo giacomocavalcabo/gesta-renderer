@@ -1,0 +1,34 @@
+gesta_version: "1.0"
+format_type: map
+id: data-layer-lines-fixture
+class: gesta-core/continental-narrative@1.0
+metadata:
+  title: "Data-layer — movement arrows"
+  subtitle: "Flussi di supporto: mark:line con encoding from/to/color/size"
+  authors: ["Test Suite"]
+  publication_date: "2026-06-09"
+  language: en
+  temporal_reference: {type: instant, value: "2026-06-09"}
+map_region:
+  basemap:
+    extent: {bbox: [-11, 34, 45, 62]}
+    projection: {type: robinson}
+    substrate: {base: natural-earth-110m}
+  layers:
+    - id: flows
+      type: data-layer
+      mark: line
+      subtype: movement-arrow
+      id_key: id
+      data:
+        values:
+          - {id: de-ua, from: "entity:DEU", to: "entity:UKR", route: land,  volume: 10}
+          - {id: pl-ua, from: "entity:POL", to: "entity:UKR", route: land,  volume: 8}
+          - {id: fr-ro, from: "entity:FRA", to: "entity:ROU", route: air,   volume: 5}
+          - {id: gb-pl, from: "entity:GBR", to: "entity:POL", route: sea,   volume: 6}
+          - {id: it-gr, from: "entity:ITA", to: "entity:GRC", route: sea,   volume: 3}
+      encoding:
+        from:  {field: from}
+        to:    {field: to}
+        color: {field: route}
+        size:  {field: volume}

@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gesta-maps.com/format-spec/v1/theme.schema.json",
+  "title": "Gesta Theme V1",
+  "description": "JSON Schema per i file tema Gesta (*.gesta-theme.yaml). Un tema è lo skin visivo (palette + tipografia + features) separato dalla classe (stile separato dal contenuto, CLAUDE.md §7.5). Vedi docs/themes.md.",
+  "version": "1.0.0",
+  "type": "object",
+  "required": ["gesta_version", "format_type", "id", "namespace", "version"],
+  "additionalProperties": false,
+  "properties": {
+    "gesta_version": { "type": "string", "pattern": "^1\\.0(\\.[0-9]+)?$" },
+    "format_type": { "const": "theme" },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "namespace": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$" },
+    "display_name": { "type": "string" },
+    "description": { "type": "string" },
+    "default_for_class": {
+      "type": "string",
+      "description": "Classe di cui questo tema è lo skin di default (informativo)."
+    },
+    "palette": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "background": { "$ref": "#/$defs/Color" },
+        "foreground": { "$ref": "#/$defs/Color" },
+        "foreground_secondary": { "$ref": "#/$defs/Color" },
+        "primary": { "$ref": "#/$defs/Color" },
+        "secondary": { "$ref": "#/$defs/Color" },
+        "tertiary": { "$ref": "#/$defs/Color" },
+        "warning": { "$ref": "#/$defs/Color" },
+        "neutral": { "$ref": "#/$defs/Color" },
+        "state_default": { "$ref": "#/$defs/Color" },
+        "water_default": { "$ref": "#/$defs/Color" },
+        "border_default": { "$ref": "#/$defs/Color" },
+        "custom": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/Color" }
+        }
+      }
+    },
+    "typography": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "family": { "type": "object", "additionalProperties": { "type": "string" } },
+        "features": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "hand_drawn_filter": { "type": "boolean" },
+            "filter_intensity": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      }
+    },
+    "density": { "type": "string", "enum": ["sparse", "medium", "dense", "dazzling"] }
+  },
+  "$defs": {
+    "Color": {
+      "type": "string",
+      "oneOf": [
+        { "pattern": "^#[0-9a-fA-F]{6}$" },
+        { "pattern": "^[a-z][a-z0-9_-]*$" }
+      ]
+    }
+  }
+}

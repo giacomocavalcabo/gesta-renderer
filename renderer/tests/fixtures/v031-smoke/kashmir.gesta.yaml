@@ -1,0 +1,54 @@
+gesta_version: '1.0'
+format_type: map
+id: doc-kashmir-disambig-2026-05-14
+class: gesta-core/continental-narrative@1.0
+metadata:
+  title: Kashmir — disambiguazione
+  subtitle: Kashmir (LoC)
+  authors:
+  - Gesta V0.3.1 smoke
+  publication_date: '2026-05-14'
+  language: it
+  temporal_reference:
+    type: instant
+    value: '2026-05-14'
+disambiguation_state:
+  kashmir: line_of_control_actual
+map_region:
+  basemap:
+    extent:
+      bbox:
+      - 72.5
+      - 32.0
+      - 80.0
+      - 36.5
+    projection:
+      type: lambert-conformal-conic
+      centered_on:
+      - 76.0
+      - 34.0
+    substrate:
+      base: natural-earth-50m
+  layers:
+  - id: label-kashmir
+    type: label
+    subtype: toponym-region
+    text: KASHMIR
+    anchor:
+      coordinates:
+      - 76.0
+      - 34.5
+  - id: cartouche-title
+    type: cartouche
+    subtype: title
+    position: top-banner
+    contents:
+      title: Kashmir — disambiguazione
+      subtitle: Kashmir (LoC)
+  - id: cartouche-legend
+    type: cartouche
+    subtype: legend
+    position: bottom-left
+    auto_generated: true
+    contents:
+      title: Disambiguazioni applicate

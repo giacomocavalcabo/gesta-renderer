@@ -1,0 +1,70 @@
+class: gesta-core/continental-narrative@1.0
+disambiguation_state:
+  crimea: de_jure_un
+format_type: map
+gesta_version: '1.0'
+id: doc-crimea-de-jure-un-2026-05-13
+map_region:
+  basemap:
+    extent:
+      bbox:
+      - 28
+      - 42
+      - 40
+      - 48
+    projection:
+      centered_on:
+      - 34
+      - 45
+      type: lambert-conformal-conic
+    substrate:
+      base: natural-earth-50m
+  layers:
+  - anchor:
+      coordinates:
+      - 31.5
+      - 49.0
+    id: label-ukraine
+    subtype: toponym-country
+    text: UCRAINA
+    type: label
+  - anchor:
+      coordinates:
+      - 38.0
+      - 47.5
+    id: label-russia
+    subtype: toponym-country
+    text: RUSSIA
+    type: label
+  - anchor:
+      coordinates:
+      - 33.5
+      - 43.0
+    id: label-black-sea
+    subtype: toponym-water
+    text: MAR NERO
+    type: label
+  - contents:
+      subtitle: 'Mode: de jure UN (AGNU Res. 68/262)'
+      title: Crimea — disambiguazione
+    id: cartouche-title
+    position: top-banner
+    subtype: title
+    type: cartouche
+  - auto_generated: true
+    contents:
+      title: Disambiguazioni applicate
+    id: cartouche-legend
+    position: bottom-left
+    subtype: legend
+    type: cartouche
+metadata:
+  authors:
+  - Gesta V0.3.0 acceptance
+  language: it
+  publication_date: '2026-05-13'
+  subtitle: 'Mode: de jure UN (AGNU Res. 68/262)'
+  temporal_reference:
+    type: instant
+    value: '2026-05-13'
+  title: Crimea — disambiguazione

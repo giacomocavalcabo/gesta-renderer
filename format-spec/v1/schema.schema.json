@@ -1,0 +1,353 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gesta-maps.com/format-spec/v1/schema.schema.json",
+  "title": "Gesta Map-Type Schema V1",
+  "description": "JSON Schema autoritativo per file map-type schema Gesta (.gesta-schema.yaml). Derivato da docs/gesta-schema-spec-v1.md. Questo è il meta-schema: valida i file schema che a loro volta validano dati strutturati per produrre mappe.",
+  "version": "1.0.0",
+  "type": "object",
+  "required": [
+    "gesta_version",
+    "format_type",
+    "id",
+    "namespace",
+    "version",
+    "display_name",
+    "authors",
+    "license",
+    "required_fields",
+    "ai_guidance",
+    "dsl_derivation"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "gesta_version": {
+      "type": "string",
+      "pattern": "^1\\.0(\\.[0-9]+)?$"
+    },
+    "format_type": {
+      "const": "schema"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*[a-z0-9]$",
+      "maxLength": 50
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "maxLength": 50
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "description": { "type": "string" },
+    "authors": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "license": { "type": "string" },
+    "required_fields": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/FieldDef" },
+      "minItems": 1
+    },
+    "optional_fields": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/FieldDef" }
+    },
+    "vocabularies": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/Vocabulary" }
+    },
+    "validation_rules": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/ValidationRule" }
+    },
+    "ai_guidance": { "$ref": "#/$defs/AiGuidance" },
+    "dsl_derivation": { "$ref": "#/$defs/DslDerivation" },
+    "example": { "$ref": "#/$defs/Example" }
+  },
+  "$defs": {
+    "FieldType": {
+      "type": "string",
+      "enum": [
+        "string",
+        "integer",
+        "number",
+        "boolean",
+        "enum",
+        "array",
+        "object",
+        "entity_reference",
+        "temporal_instant",
+        "temporal_range",
+        "geographic_point",
+        "composition"
+      ]
+    },
+    "FieldDef": {
+      "type": "object",
+      "required": ["name", "type"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "description": { "type": "string" },
+        "type": { "$ref": "#/$defs/FieldType" },
+        "required": { "type": "boolean" },
+        "default": {},
+        "min_items": { "type": "integer", "minimum": 0 },
+        "max_items": { "type": "integer", "minimum": 0 },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "min_length": { "type": "integer", "minimum": 0 },
+        "max_length": { "type": "integer", "minimum": 0 },
+        "pattern": { "type": "string" },
+        "vocabulary": {
+          "type": "string",
+          "description": "Riferimento al nome di una vocabulary definita nel campo vocabularies"
+        },
+        "substrate": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Per type=entity_reference: substrati in cui cercare"
+        },
+        "entity_types": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Per type=entity_reference: tipi di entità ammessi"
+        },
+        "of": {
+          "description": "Per type=array: schema degli elementi. Tre forme: (1) FieldDef completo per array di oggetti complessi con name; (2) object annidato {type:object, fields:[...]}; (3) shortcut primitivo {type:<primitive>} per array di tipi semplici.",
+          "oneOf": [
+            { "$ref": "#/$defs/FieldDef" },
+            {
+              "type": "object",
+              "required": ["type", "fields"],
+              "additionalProperties": false,
+              "properties": {
+                "type": { "const": "object" },
+                "fields": {
+                  "type": "array",
+                  "items": { "$ref": "#/$defs/FieldDef" }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": ["type"],
+              "additionalProperties": false,
+              "description": "Shortcut per array di tipi primitivi/semplici (senza name). Ammette i validator opzionali tipici (substrate, vocabulary, min/max, pattern).",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": ["string", "integer", "number", "boolean", "entity_reference", "temporal_instant", "temporal_range", "geographic_point"]
+                },
+                "substrate": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "entity_types": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "vocabulary": { "type": "string" },
+                "required": { "type": "boolean" },
+                "default": {},
+                "min": { "type": "number" },
+                "max": { "type": "number" },
+                "min_length": { "type": "integer", "minimum": 0 },
+                "max_length": { "type": "integer", "minimum": 0 },
+                "pattern": { "type": "string" },
+                "description": { "type": "string" }
+              }
+            }
+          ]
+        },
+        "fields": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/FieldDef" },
+          "description": "Per type=object: campi annidati"
+        }
+      }
+    },
+    "Vocabulary": {
+      "type": "object",
+      "required": ["values"],
+      "additionalProperties": false,
+      "properties": {
+        "description": { "type": "string" },
+        "values": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/VocabularyValue" },
+          "minItems": 1
+        }
+      }
+    },
+    "VocabularyValue": {
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*$"
+        },
+        "display_name": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    },
+    "ValidationRule": {
+      "type": "object",
+      "required": ["id", "severity", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "description": { "type": "string" },
+        "severity": {
+          "type": "string",
+          "enum": ["error", "warning"]
+        },
+        "rule": {
+          "type": "string",
+          "description": "Pseudo-codice della regola. Documentazione informale; il validator implementa in Python."
+        }
+      }
+    },
+    "AiGuidance": {
+      "type": "object",
+      "required": ["intent_keywords"],
+      "additionalProperties": false,
+      "properties": {
+        "intent_keywords": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1,
+          "description": "Parole-chiave che, se presenti nell'intent dell'utente, fanno candidare questo schema."
+        },
+        "clarification_template": {
+          "type": "string",
+          "description": "Template del prompt che l'AI usa per raccogliere i dati."
+        },
+        "source_documents_supported": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["format"],
+            "properties": {
+              "format": {
+                "type": "string",
+                "enum": ["pdf", "text", "text-table", "markdown-table", "csv", "json", "yaml", "html", "docx", "xlsx", "image"]
+              },
+              "extraction_approach": { "type": "string" }
+            }
+          }
+        },
+        "missing_data_strategy": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["strategy"],
+            "properties": {
+              "strategy": {
+                "type": "string",
+                "enum": ["ask_user", "apply_default", "research_external", "skip", "fail"]
+              },
+              "message": { "type": "string" },
+              "default_value": {},
+              "default_source": { "type": "string" }
+            }
+          }
+        },
+        "suggested_classes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*\\/[a-z][a-z0-9-]*@[0-9]+\\.[0-9]+(\\.[0-9]+)?$"
+          }
+        }
+      }
+    },
+    "DslDerivation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "layers": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LayerDerivationRule" }
+        },
+        "cartouches": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/CartoucheDerivationRule" }
+        }
+      }
+    },
+    "LayerDerivationRule": {
+      "type": "object",
+      "required": ["source_field", "produces"],
+      "additionalProperties": false,
+      "properties": {
+        "source_field": {
+          "type": "string",
+          "description": "Nome del campo del dato strutturato da cui derivare i layer."
+        },
+        "iterate": {
+          "type": "boolean",
+          "description": "Se true, produce un layer per ogni elemento dell'array."
+        },
+        "condition": {
+          "type": "string",
+          "description": "Pseudo-condizione (es. 'field_exists'). Documentazione informale."
+        },
+        "produces": {
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": true,
+          "description": "Template del layer da produrre. Usa la sintassi mustache {{ field }} per i valori derivati dal source_field."
+        }
+      }
+    },
+    "CartoucheDerivationRule": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": true,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["title", "legend", "scale-and-north", "source-credit", "disclaimer"]
+        },
+        "auto_content": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "auto_generated": { "type": "boolean" }
+      }
+    },
+    "Example": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": { "type": "string" },
+        "data": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Esempio di dato strutturato valido contro questo schema."
+        }
+      }
+    }
+  }
+}

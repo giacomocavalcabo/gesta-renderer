@@ -1,0 +1,71 @@
+gesta_version: "1.0"
+format_type: map
+id: waterloo-schematic-d5-test
+class: gesta-core/bare@1.0
+
+metadata:
+  title: "Waterloo schematic — D5 test fixture"
+  authors: ["Gesta Linea 1 D5"]
+  publication_date: "2026-05-18"
+  language: "en"
+  temporal_reference:
+    type: instant
+    value: "1815-06-18"
+
+map_region:
+  basemap:
+    extent:
+      bbox: [2.5, 49.5, 6.5, 51.7]
+    projection:
+      type: robinson
+    substrate:
+      base: natural-earth-110m
+
+  layers:
+    - id: marker-british-line
+      type: marker
+      subtype: military-base
+      label: "British"
+      position:
+        anchor:
+          entity_ref: "entity:BEL"
+        bearing: 0
+        distance_m: 650
+      style:
+        icon: shield
+
+    - id: marker-french-line
+      type: marker
+      subtype: military-base
+      label: "French"
+      position:
+        anchor:
+          entity_ref: "entity:BEL"
+        bearing: 180
+        distance_m: 650
+      style:
+        icon: star
+
+    - id: line-of-contact
+      type: line
+      subtype: border-de-facto
+      label: "line"
+      geometry:
+        waypoints:
+          - anchor:
+              entity_ref: "entity:BEL"
+          - bearing_from_previous: 90
+            distance_m: 5000
+          - bearing_from_previous: 180
+            distance_m: 5000
+        shape: stylized
+
+    - id: zone-allied-coalition
+      type: zone
+      subtype: influence-sphere
+      label: "Allied"
+      composition:
+        operation: union
+        operands:
+          - entity_ref: "entity:BEL"
+          - entity_ref: "entity:NLD"

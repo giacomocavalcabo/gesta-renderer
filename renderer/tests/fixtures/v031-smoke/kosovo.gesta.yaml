@@ -1,0 +1,54 @@
+gesta_version: '1.0'
+format_type: map
+id: doc-kosovo-disambig-2026-05-14
+class: gesta-core/continental-narrative@1.0
+metadata:
+  title: Kosovo — disambiguazione
+  subtitle: Kosovo (status contestato)
+  authors:
+  - Gesta V0.3.1 smoke
+  publication_date: '2026-05-14'
+  language: it
+  temporal_reference:
+    type: instant
+    value: '2026-05-14'
+disambiguation_state:
+  kosovo: contested_neutral
+map_region:
+  basemap:
+    extent:
+      bbox:
+      - 20.0
+      - 41.5
+      - 22.5
+      - 43.5
+    projection:
+      type: lambert-conformal-conic
+      centered_on:
+      - 21.2
+      - 42.5
+    substrate:
+      base: natural-earth-50m
+  layers:
+  - id: label-kosovo
+    type: label
+    subtype: toponym-region
+    text: KOSOVO
+    anchor:
+      coordinates:
+      - 21.2
+      - 42.7
+  - id: cartouche-title
+    type: cartouche
+    subtype: title
+    position: top-banner
+    contents:
+      title: Kosovo — disambiguazione
+      subtitle: Kosovo (status contestato)
+  - id: cartouche-legend
+    type: cartouche
+    subtype: legend
+    position: bottom-left
+    auto_generated: true
+    contents:
+      title: Disambiguazioni applicate

@@ -1,0 +1,54 @@
+gesta_version: '1.0'
+format_type: map
+id: doc-taiwan-disambig-2026-05-14
+class: gesta-core/continental-narrative@1.0
+metadata:
+  title: Taiwan — disambiguazione
+  subtitle: Taiwan (denominazione neutra)
+  authors:
+  - Gesta V0.3.1 smoke
+  publication_date: '2026-05-14'
+  language: it
+  temporal_reference:
+    type: instant
+    value: '2026-05-14'
+disambiguation_state:
+  taiwan: name_only_neutral
+map_region:
+  basemap:
+    extent:
+      bbox:
+      - 118.0
+      - 21.5
+      - 123.0
+      - 25.5
+    projection:
+      type: lambert-conformal-conic
+      centered_on:
+      - 120.5
+      - 23.5
+    substrate:
+      base: natural-earth-50m
+  layers:
+  - id: label-taiwan
+    type: label
+    subtype: toponym-region
+    text: TAIWAN
+    anchor:
+      coordinates:
+      - 120.5
+      - 23.7
+  - id: cartouche-title
+    type: cartouche
+    subtype: title
+    position: top-banner
+    contents:
+      title: Taiwan — disambiguazione
+      subtitle: Taiwan (denominazione neutra)
+  - id: cartouche-legend
+    type: cartouche
+    subtype: legend
+    position: bottom-left
+    auto_generated: true
+    contents:
+      title: Disambiguazioni applicate
